@@ -1,0 +1,23 @@
+name: PantryTrack iOS checks
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show Xcode version
+        run: xcodebuild -version
+      - name: Test the pantry rules and JSON storage
+        run: swift test -Xswiftc -warnings-as-errors
+      - name: Build the iPhone simulator app
+        run: >-
+          xcodebuild -project PantryTrack.xcodeproj -scheme PantryTrack
+          -configuration Debug -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO
+          SWIFT_TREAT_WARNINGS_AS_ERRORS=YES build
