@@ -1,0 +1,88 @@
+name: PantryTrack simulator launch
+
+on:
+  push:
+    branches: ['codex/pantrytrack-live']
+
+permissions:
+  contents: read
+
+jobs:
+  launch:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build for iPhone simulator
+        run: |
+          xcodebuild -version
+          xcodebuild -project PantryTrack.xcodeproj -scheme PantryTrack \
+            -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath DerivedData CODE_SIGN_IDENTITY=- \
+            SWIFT_TREAT_WARNINGS_AS_ERRORS=YES build
+      - name: Launch the app and verify its first screen
+        shell: bash
+        run: |
+          set -euo pipefail
+          output="$GITHUB_WORKSPACE/pantrytrack-live"
+          mkdir -p "$output"
+          xcrun simctl list devices available -j > "$RUNNER_TEMP/devices.json"
+          read -r device runtime < <(python3 - "$RUNNER_TEMP/devices.json" <<'PY'
+          import json
+          import sys
+
+          with open(sys.argv[1], encoding="utf-8") as devices:
+              by_runtime = json.load(devices)["devices"]
+
+          iphones = [
+              (tuple(map(int, runtime.rsplit(".iOS-", 1)[-1].split("-"))), device)
+              for runtime, devices in by_runtime.items() if ".iOS-" in runtime
+              for device in devices if device["isAvailable"] and device["name"].startswith("iPhone")
+          ]
+          if not iphones:
+              raise SystemExit("No iPhone simulator found")
+          version, chosen = max(iphones, key=lambda candidate: candidate[0])
+          print(chosen["udid"], ".".join(map(str, version)))
+          print(f"Selected {chosen['name']} on iOS {'.'.join(map(str, version))}", file=sys.stderr)
+          PY
+          )
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl ui "$device" appearance light
+          app="DerivedData/Build/Products/Debug-iphonesimulator/PantryTrack.app"
+          bundle=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")
+          xcrun simctl install "$device" "$app"
+          xcrun simctl launch "$device" "$bundle"
+          cat > "$RUNNER_TEMP/ReadScreen.swift" <<'SWIFT'
+          import Foundation
+          import Vision
+
+          let request = VNRecognizeTextRequest()
+          request.recognitionLevel = .accurate
+          let image = URL(fileURLWithPath: CommandLine.arguments[1])
+          try VNImageRequestHandler(url: image, options: [:]).perform([request])
+          let lines = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
+          print(lines.joined(separator: "\n"))
+          let text = lines.joined(separator: " ").lowercased()
+          exit(text.replacingOccurrences(of: " ", with: "").contains("pantrytrack")
+              && text.contains("create your password") ? 0 : 1)
+          SWIFT
+          swiftc "$RUNNER_TEMP/ReadScreen.swift" -o "$RUNNER_TEMP/read-pantry-screen"
+          for attempt in {1..8}; do
+            xcrun simctl io "$device" screenshot "$output/PantryTrack-launch.png"
+            if "$RUNNER_TEMP/read-pantry-screen" "$output/PantryTrack-launch.png" > "$output/recognized-screen.txt"; then
+              cat "$output/recognized-screen.txt"
+              printf 'PantryTrack reached password setup on iOS %s.\n' "$runtime" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 3
+          done
+          cat "$output/recognized-screen.txt"
+          echo "::error::The PantryTrack password setup screen never appeared."
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: PantryTrack-simulator-screenshot
+          path: pantrytrack-live/
+          retention-days: 7
