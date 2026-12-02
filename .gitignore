@@ -1,0 +1,7 @@
+.DS_Store
+.build/
+Backend/data/
+.env
+__pycache__/
+*.pyc
+xcuserdata/
