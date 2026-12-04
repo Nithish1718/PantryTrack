@@ -158,7 +158,7 @@ struct DashboardView: View {
     private func recentlyStocked(_ items: [PantryItem], now: Date) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("Recently stocked")
+                Text("Recently added")
                     .font(.title3.bold())
                     .accessibilityAddTraits(.isHeader)
                 Spacer()

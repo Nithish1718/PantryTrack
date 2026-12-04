@@ -16,6 +16,6 @@ struct DashboardSummary {
             $0.createdAt == $1.createdAt
                 ? $0.id.uuidString < $1.id.uuidString
                 : $0.createdAt > $1.createdAt
-        }.prefix(5))
+        }.prefix(3))
     }
 }

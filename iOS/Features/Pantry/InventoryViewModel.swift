@@ -4,7 +4,7 @@ import Observation
 @MainActor
 @Observable
 final class InventoryViewModel {
-    private let client: APIClient
+    private let client: any PantryClient
     private let session: AccountSession
     private let onSessionExpired: () -> Void
     private var loadGeneration = 0
@@ -15,7 +15,7 @@ final class InventoryViewModel {
     var loadError: String?
     var filter = PantryFilter()
 
-    init(client: APIClient, session: AccountSession, onSessionExpired: @escaping () -> Void) {
+    init(client: any PantryClient, session: AccountSession, onSessionExpired: @escaping () -> Void) {
         self.client = client
         self.session = session
         self.onSessionExpired = onSessionExpired
@@ -47,11 +47,14 @@ final class InventoryViewModel {
     }
 
     func save(_ form: ItemFormModel) async throws {
-        let payload = try form.payload()
+        try await save(form.payload(), editing: form.isEditing)
+    }
+
+    private func save(_ payload: ItemPayload, editing: Bool) async throws {
         try beginMutation()
         defer { isSaving = false }
         do {
-            let saved = try await client.save(payload, editing: form.isEditing, token: session.token)
+            let saved = try await client.save(payload, editing: editing, token: session.token)
             if let index = items.firstIndex(where: { $0.id == saved.id }) {
                 items[index] = saved
             } else {
@@ -59,6 +62,24 @@ final class InventoryViewModel {
             }
         } catch {
             handleSessionError(error)
+            throw error
+        }
+    }
+
+    func adjustQuantity(_ item: PantryItem, by change: Int) async throws {
+        let quantity = item.quantity + change
+        guard (0...999).contains(quantity) else { return }
+        let updated = ItemPayload(
+            id: item.id, name: item.name, category: item.category, location: item.location,
+            quantity: quantity, expiryDate: item.expiryDate, notes: item.notes, revision: item.revision
+        )
+        do {
+            try await save(updated, editing: true)
+        } catch let error as APIError where error.status == 409 {
+            await refresh()
+            throw APIError(status: 409, message: "The item changed. Check the updated quantity and try again.")
+        } catch let error as APIError where error.status == 404 {
+            await refresh()
             throw error
         }
     }

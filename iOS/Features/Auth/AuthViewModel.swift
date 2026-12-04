@@ -1,15 +1,24 @@
 import Foundation
 import Observation
 
+enum PantryMode: String, CaseIterable, Identifiable {
+    case onDevice = "On This iPhone"
+    case shared = "Shared Server"
+
+    var id: Self { self }
+}
+
 @MainActor
 @Observable
 final class AuthViewModel {
     private enum Keys {
         static let server = "server.endpoint"
+        static let mode = "pantry.mode"
         static let biometrics = "session.biometric.endpoint"
     }
 
     private(set) var endpoint: ServerEndpoint?
+    private(set) var mode: PantryMode
     private(set) var session: AccountSession?
     private(set) var isWorking = false
     private(set) var biometricEnabled = false
@@ -22,11 +31,40 @@ final class AuthViewModel {
         let configured = Bundle.main.object(forInfoDictionaryKey: "LarderAPIURL") as? String
         let saved = UserDefaults.standard.string(forKey: Keys.server)
         let input = saved ?? configured ?? ServerEndpoint.local
-        endpoint = try? ServerEndpoint(input)
+        let resolvedEndpoint = try? ServerEndpoint(input)
+        endpoint = resolvedEndpoint
+        let storedMode = UserDefaults.standard.string(forKey: Keys.mode).flatMap(PantryMode.init(rawValue:))
+        #if targetEnvironment(simulator)
+        mode = storedMode ?? .shared
+        #else
+        let hasSharedSetup = saved != nil || resolvedEndpoint?.url.scheme == "https" ||
+            UserDefaults.standard.string(forKey: Keys.biometrics) != nil
+        mode = storedMode ?? (hasSharedSetup ? .shared : .onDevice)
+        #endif
         updateBiometricState()
     }
 
-    var client: APIClient? { endpoint.map { APIClient(endpoint: $0) } }
+    var client: (any PantryClient)? {
+        switch mode {
+        case .onDevice: DevicePantry.client
+        case .shared: endpoint.map { APIClient(endpoint: $0) }
+        }
+    }
+
+    private var biometricScope: String? {
+        switch mode {
+        case .onDevice: "on-device"
+        case .shared: endpoint?.url.absoluteString
+        }
+    }
+
+    func setMode(_ next: PantryMode) {
+        guard !isWorking, session == nil, mode != next else { return }
+        clearBiometrics()
+        mode = next
+        UserDefaults.standard.set(next.rawValue, forKey: Keys.mode)
+        message = nil
+    }
 
     func setEndpoint(_ address: String) throws {
         guard !isWorking, session == nil else {
@@ -34,7 +72,7 @@ final class AuthViewModel {
         }
         let next = try ServerEndpoint(address)
         guard next != endpoint else { return }
-        clearBiometrics()
+        if mode == .shared { clearBiometrics() }
         endpoint = next
         UserDefaults.standard.set(next.url.absoluteString, forKey: Keys.server)
         message = nil
@@ -94,10 +132,10 @@ final class AuthViewModel {
             clearBiometrics()
             return
         }
-        guard let session, let endpoint, capability != nil else { return }
+        guard let session, let biometricScope, capability != nil else { return }
         do {
             try BiometricVault.save(session)
-            UserDefaults.standard.set(endpoint.url.absoluteString, forKey: Keys.biometrics)
+            UserDefaults.standard.set(biometricScope, forKey: Keys.biometrics)
             updateBiometricState()
         } catch {
             clearBiometrics()
@@ -136,6 +174,6 @@ final class AuthViewModel {
 
     private func updateBiometricState() {
         let saved = UserDefaults.standard.string(forKey: Keys.biometrics)
-        biometricEnabled = saved != nil && saved == endpoint?.url.absoluteString
+        biometricEnabled = saved != nil && saved == biometricScope
     }
 }

@@ -55,7 +55,75 @@ struct ClientCheck {
         try expect(remaining.isEmpty, "Deleting on one device should update the other.")
         try await client.logout(session.token)
         try await client.logout(second.token)
-        print("Swift client, expiry, filters, dashboard, and two-session sync passed.")
+        try checkRecentLimit(at: now)
+        try await checkLocalStorage()
+        print("Swift client, dashboard limit, expiry, filters, two-session sync, and offline storage passed.")
+    }
+
+    private static func checkRecentLimit(at now: Date) throws {
+        let groceries = (0..<5).map { index in
+            PantryItem(
+                id: UUID(), name: "Item \(index)", category: .dairy, location: .fridge,
+                quantity: 1, expiryDate: ExpiryDate(now), notes: "",
+                createdAt: now.addingTimeInterval(Double(index)), revision: 1
+            )
+        }
+        let summary = DashboardSummary(items: groceries, now: now)
+        try expect(summary.total == 5, "The dashboard should count all groceries.")
+        try expect(summary.recent.map(\.name) == ["Item 4", "Item 3", "Item 2"], "Show only the three newest groceries.")
+    }
+
+    private static func checkLocalStorage() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appendingPathComponent("pantry.json")
+        // Use deterministic test functions so this Swift check can also run outside Apple platforms.
+        let passwordHash: LocalPantryClient.PasswordHash = { Data($0.utf8) + $1 }
+        let tokenHash: LocalPantryClient.TokenHash = { Data($0.utf8.reversed()) }
+        let client = LocalPantryClient(file: file, passwordHash: passwordHash, tokenHash: tokenHash)
+        let owner = AccountCredentials(email: "owner@example.test", password: "local-password")
+        let session = try await client.authenticate(owner, registering: true)
+
+        var form = ItemFormModel()
+        form.name = "Oats"
+        form.quantity = 1
+        let item = try await client.save(form.payload(), editing: false, token: session.token)
+        let duplicate = try await client.save(form.payload(), editing: false, token: session.token)
+        try expect(duplicate == item, "An offline retry should not create a second item.")
+
+        let reopened = LocalPantryClient(file: file, passwordHash: passwordHash, tokenHash: tokenHash)
+        let retained = try await reopened.items(session.token)
+        try expect(retained == [item], "The pantry and login should survive reopening local storage.")
+
+        let other = AccountCredentials(email: "other@example.test", password: "local-password")
+        let otherSession = try await reopened.authenticate(other, registering: true)
+        let otherItems = try await reopened.items(otherSession.token)
+        try expect(otherItems.isEmpty, "Device accounts must have separate inventories.")
+
+        var edit = ItemFormModel(item: item)
+        edit.quantity = 0
+        let edited = try await reopened.save(edit.payload(), editing: true, token: session.token)
+        try expect(edited.quantity == 0 && edited.revision == item.revision + 1, "Offline quantity updates must persist.")
+        try await reopened.delete(edited, token: session.token)
+        let remaining = try await reopened.items(session.token)
+        try expect(remaining.isEmpty, "Deletion should update the offline pantry.")
+
+        try await reopened.logout(session.token)
+        do {
+            _ = try await reopened.items(session.token)
+            throw CheckFailure(description: "A signed-out device session should be rejected.")
+        } catch let error as APIError where error.status == 401 {
+            // Expected.
+        }
+        do {
+            let wrong = AccountCredentials(email: owner.email, password: "wrong-password")
+            _ = try await reopened.authenticate(wrong, registering: false)
+            throw CheckFailure(description: "An incorrect offline password should be rejected.")
+        } catch let error as APIError where error.status == 401 {
+            // Expected.
+        }
+        let signedIn = try await reopened.authenticate(owner, registering: false)
+        try expect(signedIn.email == owner.email, "The device account should remain available after sign-out.")
     }
 
     private static func expect(_ condition: @autoclosure () -> Bool, _ description: String) throws {

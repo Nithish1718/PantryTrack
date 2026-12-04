@@ -15,16 +15,18 @@ struct SignInView: View {
                         .font(.title3.weight(.bold))
                         .foregroundStyle(Theme.ink)
                     Spacer()
-                    Button {
-                        showConnection = true
-                    } label: {
-                        Image(systemName: "server.rack")
-                            .font(.body.weight(.semibold))
-                            .frame(width: 44, height: 44)
-                            .surface(radius: 14)
+                    if auth.mode == .shared {
+                        Button {
+                            showConnection = true
+                        } label: {
+                            Image(systemName: "server.rack")
+                                .font(.body.weight(.semibold))
+                                .frame(width: 44, height: 44)
+                                .surface(radius: 14)
+                        }
+                        .accessibilityLabel("Connection")
+                        .disabled(auth.isWorking)
                     }
-                    .accessibilityLabel("Connection")
-                    .disabled(auth.isWorking)
                 }
 
                 Image("PantryHero")
@@ -40,9 +42,19 @@ struct SignInView: View {
                         .font(.system(.largeTitle, design: .serif, weight: .bold))
                         .foregroundStyle(Theme.ink)
                         .accessibilityAddTraits(.isHeader)
-                    Text(form.mode == .signIn
-                         ? "Sign in to check what you have and what to use first."
-                         : "Create an account to sync your pantry across devices.")
+                    Picker("Where to keep your pantry", selection: Binding(get: { auth.mode }, set: auth.setMode)) {
+                        ForEach(PantryMode.allCases) { mode in
+                            Text(mode.rawValue).tag(mode)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .disabled(auth.isWorking)
+                    .onChange(of: auth.mode) { _, _ in
+                        form.password = ""
+                    }
+                    Text(auth.mode == .onDevice
+                         ? "Create a device account to save groceries and use Larder offline."
+                         : "Use the same server and account to share your pantry across devices.")
                         .font(.subheadline)
                         .foregroundStyle(Theme.muted)
                 }

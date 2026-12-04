@@ -60,7 +60,7 @@ private final class NoRedirects: NSObject, URLSessionTaskDelegate {
     }
 }
 
-struct APIClient {
+struct APIClient: PantryClient {
     let endpoint: ServerEndpoint
 
     private static let session: URLSession = {

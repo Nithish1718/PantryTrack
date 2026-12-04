@@ -7,6 +7,7 @@ struct ItemDetailView: View {
     @State private var editItem: PantryItem?
     @State private var confirmDelete = false
     @State private var isDeleting = false
+    @State private var isUpdatingStock = false
     @State private var message: String?
 
     private var item: PantryItem? { inventory.items.first { $0.id == id } }
@@ -19,6 +20,7 @@ struct ItemDetailView: View {
                         heading(item, now: timeline.date)
                     }
                     attributes(item)
+                    stockActions(item)
                     notes(item)
                     if let message {
                         ErrorNotice(message: message)
@@ -29,7 +31,7 @@ struct ItemDetailView: View {
                         Label("Delete item", systemImage: "trash")
                     }
                     .frame(maxWidth: .infinity, minHeight: 46)
-                    .disabled(isDeleting)
+                    .disabled(isDeleting || isUpdatingStock)
                     if isDeleting {
                         ProgressView("Deleting item…").frame(maxWidth: .infinity)
                     }
@@ -51,7 +53,7 @@ struct ItemDetailView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Edit") { editItem = item }
                         .fontWeight(.semibold)
-                        .disabled(isDeleting)
+                        .disabled(isDeleting || isUpdatingStock)
                 }
             }
         }
@@ -112,6 +114,50 @@ struct ItemDetailView: View {
         .font(.subheadline)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
+    }
+
+    private func stockActions(_ item: PantryItem) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Quick stock update").font(.headline)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) {
+                    stockButton("Use one", icon: "minus", change: -1, item: item)
+                    stockButton("Add one", icon: "plus", change: 1, item: item)
+                }
+                VStack(alignment: .leading, spacing: 10) {
+                    stockButton("Use one", icon: "minus", change: -1, item: item)
+                    stockButton("Add one", icon: "plus", change: 1, item: item)
+                }
+            }
+            if isUpdatingStock {
+                ProgressView("Updating stock…")
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .surface()
+    }
+
+    private func stockButton(_ title: String, icon: String, change: Int, item: PantryItem) -> some View {
+        Button {
+            Task { await adjustStock(item, change: change) }
+        } label: {
+            Label(title, systemImage: icon)
+        }
+        .buttonStyle(.bordered)
+        .disabled(isUpdatingStock || isDeleting || inventory.isSaving || !(0...999).contains(item.quantity + change))
+    }
+
+    private func adjustStock(_ item: PantryItem, change: Int) async {
+        guard !isUpdatingStock, !isDeleting else { return }
+        isUpdatingStock = true
+        message = nil
+        defer { isUpdatingStock = false }
+        do {
+            try await inventory.adjustQuantity(item, by: change)
+        } catch {
+            message = error.localizedDescription
+        }
     }
 
     private func notes(_ item: PantryItem) -> some View {
