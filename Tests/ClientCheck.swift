@@ -7,7 +7,7 @@ private struct CheckFailure: Error, CustomStringConvertible {
 @main
 struct ClientCheck {
     static func main() async throws {
-        let endpoint = try ServerEndpoint(CommandLine.arguments[1])
+        let endpoint = try ServerEndpoint.configured(CommandLine.arguments[1], isSimulator: true)
         let client = APIClient(endpoint: endpoint)
         let credentials = AccountCredentials(email: "check-\(UUID())@example.test", password: "check-password!")
         let session = try await client.authenticate(credentials, registering: true)
@@ -56,8 +56,8 @@ struct ClientCheck {
         try await client.logout(session.token)
         try await client.logout(second.token)
         try checkRecentLimit(at: now)
-        try await checkLocalStorage()
-        print("Swift client, dashboard limit, expiry, filters, two-session sync, and offline storage passed.")
+        try checkBuildConfiguration()
+        print("Swift client, server build configuration, dashboard limit, expiry, filters, and two-session sync passed.")
     }
 
     private static func checkRecentLimit(at now: Date) throws {
@@ -73,57 +73,16 @@ struct ClientCheck {
         try expect(summary.recent.map(\.name) == ["Item 4", "Item 3", "Item 2"], "Show only the three newest groceries.")
     }
 
-    private static func checkLocalStorage() async throws {
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let file = directory.appendingPathComponent("pantry.json")
-        // Use deterministic test functions so this Swift check can also run outside Apple platforms.
-        let passwordHash: LocalPantryClient.PasswordHash = { Data($0.utf8) + $1 }
-        let tokenHash: LocalPantryClient.TokenHash = { Data($0.utf8.reversed()) }
-        let client = LocalPantryClient(file: file, passwordHash: passwordHash, tokenHash: tokenHash)
-        let owner = AccountCredentials(email: "owner@example.test", password: "local-password")
-        let session = try await client.authenticate(owner, registering: true)
-
-        var form = ItemFormModel()
-        form.name = "Oats"
-        form.quantity = 1
-        let item = try await client.save(form.payload(), editing: false, token: session.token)
-        let duplicate = try await client.save(form.payload(), editing: false, token: session.token)
-        try expect(duplicate == item, "An offline retry should not create a second item.")
-
-        let reopened = LocalPantryClient(file: file, passwordHash: passwordHash, tokenHash: tokenHash)
-        let retained = try await reopened.items(session.token)
-        try expect(retained == [item], "The pantry and login should survive reopening local storage.")
-
-        let other = AccountCredentials(email: "other@example.test", password: "local-password")
-        let otherSession = try await reopened.authenticate(other, registering: true)
-        let otherItems = try await reopened.items(otherSession.token)
-        try expect(otherItems.isEmpty, "Device accounts must have separate inventories.")
-
-        var edit = ItemFormModel(item: item)
-        edit.quantity = 0
-        let edited = try await reopened.save(edit.payload(), editing: true, token: session.token)
-        try expect(edited.quantity == 0 && edited.revision == item.revision + 1, "Offline quantity updates must persist.")
-        try await reopened.delete(edited, token: session.token)
-        let remaining = try await reopened.items(session.token)
-        try expect(remaining.isEmpty, "Deletion should update the offline pantry.")
-
-        try await reopened.logout(session.token)
-        do {
-            _ = try await reopened.items(session.token)
-            throw CheckFailure(description: "A signed-out device session should be rejected.")
-        } catch let error as APIError where error.status == 401 {
-            // Expected.
+    private static func checkBuildConfiguration() throws {
+        let simulator = try ServerEndpoint.configured(nil, isSimulator: true)
+        try expect(simulator.url.absoluteString == ServerEndpoint.local, "The simulator should default to the local API.")
+        let production = try ServerEndpoint.configured(" https://pantry.example.com/ ", isSimulator: false)
+        try expect(production.url.absoluteString == "https://pantry.example.com", "iPhone builds should use their configured HTTPS API.")
+        for invalid in [nil, "", "pantry.example.com", "http://pantry.example.com", ServerEndpoint.local,
+                        "https://127.0.0.1:8765", "https://localhost", "https://[::1]"] {
+            try expect((try? ServerEndpoint.configured(invalid, isSimulator: false)) == nil,
+                       "An iPhone build should require a reachable HTTPS server address.")
         }
-        do {
-            let wrong = AccountCredentials(email: owner.email, password: "wrong-password")
-            _ = try await reopened.authenticate(wrong, registering: false)
-            throw CheckFailure(description: "An incorrect offline password should be rejected.")
-        } catch let error as APIError where error.status == 401 {
-            // Expected.
-        }
-        let signedIn = try await reopened.authenticate(owner, registering: false)
-        try expect(signedIn.email == owner.email, "The device account should remain available after sign-out.")
     }
 
     private static func expect(_ condition: @autoclosure () -> Bool, _ description: String) throws {

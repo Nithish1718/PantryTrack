@@ -1,6 +1,6 @@
 # Larder
 
-Larder is a portrait-only iPhone app for tracking groceries, stock, and expiry dates. Choose **On This iPhone** to keep a pantry on the device, or **Shared Server** to access the same pantry across devices through the Python API and SQLite.
+Larder is a portrait-only iPhone app for tracking groceries, stock, and expiry dates. Sign in with one account to access the same pantry across devices through the Python API and SQLite. The app build supplies the server address.
 
 ## Run on a Mac
 
@@ -8,39 +8,33 @@ Requires Xcode 16 or newer, an iPhone simulator with iOS 17 or newer, and Python
 
 1. Extract the ZIP.
 2. Open Terminal in the extracted `Larder` folder and run `./run-ios.sh`.
-3. In Larder, select **Shared Server**, choose **Create an account**, and register with an email address and a password of at least eight characters. You can also choose **On This iPhone** to try device storage in Simulator.
+3. In Larder, choose **Create an account** and register with an email address and a password of at least eight characters.
 4. Tap **+** to stock your first item. Keep the launcher terminal open while you use the local server.
 
 The launcher starts the API on your Mac, picks an iPhone simulator, builds the shared Xcode scheme, and opens the app. Data stays in `Backend/data/larder.sqlite3` between runs. To use a specific simulator, run `LARDER_SIMULATOR="iPhone 16" ./run-ios.sh` with a simulator you have installed.
 
 To run directly from Xcode, start `./run-server.sh` in Terminal, open `Larder.xcodeproj`, choose the **Larder** scheme and an iPhone simulator, then press **Run**. The default simulator API address is `http://localhost:8765`.
 
-## Run locally on a physical iPhone
+## Run online on a physical iPhone
 
-1. Connect an iPhone running iOS 17 or newer to your Mac and accept the Trust prompt. Enable **Developer Mode** on the iPhone if Xcode prompts you.
-2. Open `Larder.xcodeproj`, select the **Larder** target, and choose your Apple development team under **Signing & Capabilities**. If Xcode asks for a unique bundle identifier, change it there.
-3. Select the connected iPhone as the run destination and press **Run**.
-4. In Larder, select **On This iPhone** and choose **Create an account**. The account and groceries are saved on that iPhone and can be accessed offline after installation. Use an existing device account when you sign in again.
+Deploy one copy of the API on a server reachable by the iPhone. The Docker Compose configuration runs Larder behind Caddy with HTTPS and keeps the SQLite database in the persistent `pantry-data` volume.
 
-An account created on the phone is specific to that installation. Use the **Shared Server** mode below for a household pantry shared across phones.
-
-## Use online from an iPhone
-
-Deploy the included API on a host reachable from the internet. The included Docker Compose configuration runs Larder behind Caddy with HTTPS and keeps the SQLite data in a named volume.
-
-1. Point a DNS name at a server with Docker and Docker Compose. Make TCP ports 80 and 443 reachable so Caddy can get and renew the certificate.
-2. Copy the project to the server, open the `Backend` directory, and run the following command with your own DNS name.
+1. Point a DNS name at a server with Docker and Docker Compose. Make TCP ports 80 and 443 reachable so Caddy can obtain and renew its certificate.
+2. Copy the project to the server, open the `Backend` directory, and run this command with your own DNS name.
 
    ```sh
    LARDER_DOMAIN=pantry.example.com docker compose up -d --build
    ```
 
-3. Open `https://pantry.example.com/health` with your hostname. The response reports `"service": "larder"` and `"status": "ok"`.
-4. In Larder’s sign-in screen, select **Shared Server** and open **Connection** using the server icon. Save the HTTPS address and then create an account on that server. Sign in to that same server and account on other devices. Pull down on Dashboard or Pantry to refresh on demand.
+3. Visit `https://pantry.example.com/health` using your hostname. Check that the response reports `"service": "larder"` and `"status": "ok"`.
+4. On your Mac, open `Larder.xcodeproj`. Select the **Larder** target and choose your Apple development team under **Signing & Capabilities**.
+5. Under **Build Settings**, select **All**, search for `LARDER_API_URL`, and set it to your deployed HTTPS base URL. Use the base URL without `/health` or `/v1`. Set it for the build configuration you are running.
+6. Connect and unlock an iPhone running iOS 17 or newer. Accept any Trust or Developer Mode prompts. Select your iPhone as the run destination in Xcode and press **Run**.
+7. Open Larder and create an account or sign in to that server. To see changes made on another device, sign in to the same account and pull down on **Pantry** or **Dashboard**.
 
-For Xcode installation on a physical iPhone, follow the steps above. You can also set a default server for simulator builds with `LARDER_API_URL=https://pantry.example.com ./run-ios.sh`. An address already saved under **Connection** takes precedence.
+To test the hosted server from your simulator, use `LARDER_API_URL=https://pantry.example.com ./run-ios.sh` with your server address. A simulator build with an empty server setting uses `http://localhost:8765`. A physical iPhone build requires an HTTPS address.
 
-The Docker Compose deployment uses one API instance and a persistent `pantry-data` volume. Back up that volume for hosted use. Use `docker compose down` to stop the service while keeping its data.
+Account records created in the older offline version belong to that installation. Create a server account to start an online pantry. Existing server accounts and groceries are available if this build uses the same server address.
 
 ## Check Face ID or Touch ID
 
@@ -61,12 +55,12 @@ Biometrics are set up per device after a successful password sign-in. Sessions e
 | Add, view, edit, and delete | Dedicated form and details screens. Set the category, location, quantity, date, and notes. Delete uses a confirmation and updates the server. |
 | Search and filters | Case-insensitive, accent-insensitive name search. Combine category, location, and availability filters. |
 | Freshness | Expired before today, Expiring Soon from today through the next three days, and Fresh starting four days out. Quantity zero separately marks an item out of stock. |
-| Offline pantry | **On This iPhone** stores its own accounts and groceries on the device. |
+| One online sign-in | The backend address is configured when the app is built. Users sign in or create a server account. |
 | Quick stock updates | Tap **Use one** or **Add one** from an item's details. |
 | Daily expiry reminder | Set a daily time under **Settings** to receive a notification to check the pantry. |
 | iPhone and MVVM | Portrait-only SwiftUI app with separate views, models, and view models, original category thumbnails and app icon, plus a shared Xcode scheme. |
 
-`iOS/App` contains app entry and navigation. `iOS/Features` contains the screens, view models, and feature-specific models. `iOS/Core` contains shared models, date rules, and the networking client. `Backend` contains the API and hosting configuration. The site address and biometric preference remain on each device. In Shared Server mode, pantry data lives in the account’s SQLite records. In On This iPhone mode, the app stores the pantry in its protected application data.
+`iOS/App` contains app entry and navigation. `iOS/Features` contains the screens, view models, and feature-specific models. `iOS/Core` contains shared models, date rules, and the networking client. `Backend` contains the API and hosting configuration. The build settings supply the server address, the biometric preference stays on the device, and pantry data lives in the account’s SQLite records.
 
 ## Run checks
 
@@ -75,4 +69,4 @@ Biometrics are set up per device after a successful password sign-in. Sessions e
 ./verify.sh --swift
 ```
 
-The first command tests the live API using temporary data, including login, logout, validation, account isolation, stock changes, stale edits, retries, and persistence across server restarts. The second also checks Swift source syntax, type-checks the shared client and inventory view model with warnings treated as errors, and runs the Swift client against a temporary API to check two-session sync, search, filters, dashboard totals, the three-item limit, expiry status, and device-storage persistence. Use Xcode for the full iPhone app build and device or simulator checks.
+The first command tests the live API using temporary data, including login, logout, validation, account isolation, stock changes, stale edits, retries, and persistence across server restarts. The second also checks Swift source syntax, type-checks the shared client and inventory view model with warnings treated as errors, and runs the Swift client against a temporary API to check two-session sync, server build configuration, search, filters, dashboard totals, the three-item limit, and expiry status. Use Xcode for the full iPhone app build and device or simulator checks.

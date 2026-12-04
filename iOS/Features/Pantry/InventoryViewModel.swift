@@ -4,7 +4,7 @@ import Observation
 @MainActor
 @Observable
 final class InventoryViewModel {
-    private let client: any PantryClient
+    private let client: APIClient
     private let session: AccountSession
     private let onSessionExpired: () -> Void
     private var loadGeneration = 0
@@ -15,7 +15,7 @@ final class InventoryViewModel {
     var loadError: String?
     var filter = PantryFilter()
 
-    init(client: any PantryClient, session: AccountSession, onSessionExpired: @escaping () -> Void) {
+    init(client: APIClient, session: AccountSession, onSessionExpired: @escaping () -> Void) {
         self.client = client
         self.session = session
         self.onSessionExpired = onSessionExpired

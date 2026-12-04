@@ -3,7 +3,6 @@ import SwiftUI
 struct SignInView: View {
     let auth: AuthViewModel
     @State private var form = SignInModel()
-    @State private var showConnection = false
     @FocusState private var passwordFocused: Bool
 
     var body: some View {
@@ -14,19 +13,6 @@ struct SignInView: View {
                     Text("Larder")
                         .font(.title3.weight(.bold))
                         .foregroundStyle(Theme.ink)
-                    Spacer()
-                    if auth.mode == .shared {
-                        Button {
-                            showConnection = true
-                        } label: {
-                            Image(systemName: "server.rack")
-                                .font(.body.weight(.semibold))
-                                .frame(width: 44, height: 44)
-                                .surface(radius: 14)
-                        }
-                        .accessibilityLabel("Connection")
-                        .disabled(auth.isWorking)
-                    }
                 }
 
                 Image("PantryHero")
@@ -42,21 +28,15 @@ struct SignInView: View {
                         .font(.system(.largeTitle, design: .serif, weight: .bold))
                         .foregroundStyle(Theme.ink)
                         .accessibilityAddTraits(.isHeader)
-                    Picker("Where to keep your pantry", selection: Binding(get: { auth.mode }, set: auth.setMode)) {
-                        ForEach(PantryMode.allCases) { mode in
-                            Text(mode.rawValue).tag(mode)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .disabled(auth.isWorking)
-                    .onChange(of: auth.mode) { _, _ in
-                        form.password = ""
-                    }
-                    Text(auth.mode == .onDevice
-                         ? "Create a device account to save groceries and use Larder offline."
-                         : "Use the same server and account to share your pantry across devices.")
+                    Text(form.mode == .signIn
+                         ? "Sign in to see what you have and what to use first."
+                         : "Create an account to access your pantry across devices.")
                         .font(.subheadline)
                         .foregroundStyle(Theme.muted)
+                }
+
+                if let error = auth.configurationError {
+                    ErrorNotice(message: error)
                 }
 
                 VStack(alignment: .leading, spacing: 12) {
@@ -107,7 +87,7 @@ struct SignInView: View {
                         }
                     }
                 }
-                .disabled(auth.isWorking)
+                .disabled(auth.isWorking || auth.client == nil)
 
                 Button {
                     form.mode = form.mode == .signIn ? .register : .signIn
@@ -118,7 +98,7 @@ struct SignInView: View {
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
-                .disabled(auth.isWorking)
+                .disabled(auth.isWorking || auth.client == nil)
             }
             .frame(maxWidth: 460)
             .padding(22)
@@ -127,9 +107,6 @@ struct SignInView: View {
         .background(Theme.paper.ignoresSafeArea())
         .scrollDismissesKeyboard(.interactively)
         .task { await auth.unlockAtLaunch() }
-        .sheet(isPresented: $showConnection) {
-            ConnectionView(auth: auth)
-        }
     }
 
     private func submit() {

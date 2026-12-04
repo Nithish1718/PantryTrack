@@ -11,12 +11,6 @@ struct SettingsView: View {
                     Label(session.email, systemImage: "person.crop.circle")
                         .accessibilityLabel("Signed in as \(session.email)")
                 }
-                if auth.mode == .onDevice {
-                    LabeledContent("Pantry storage", value: "On this device")
-                } else if let endpoint = auth.endpoint {
-                    LabeledContent("Connected server", value: endpoint.label)
-                        .accessibilityValue(endpoint.url.absoluteString)
-                }
             }
             ExpiryReminderSettings()
             Section("Privacy") {

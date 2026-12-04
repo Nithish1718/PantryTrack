@@ -45,7 +45,24 @@ struct ServerEndpoint: Equatable {
         self.url = url
     }
 
-    var label: String { url.host ?? "Server" }
+    static func configured(_ setting: String?, isSimulator: Bool) throws -> Self {
+        let address = setting?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if isSimulator && address.isEmpty {
+            return try Self(local)
+        }
+
+        let error = APIError(
+            status: 0,
+            message: "This build needs a valid HTTPS server address. Set LARDER_API_URL in Xcode and rebuild the app."
+        )
+        guard let endpoint = try? Self(address) else { throw error }
+        if !isSimulator {
+            let host = endpoint.url.host?.trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
+            guard endpoint.url.scheme == "https",
+                  host != "localhost", host != "127.0.0.1", host != "::1" else { throw error }
+        }
+        return endpoint
+    }
 }
 
 private final class NoRedirects: NSObject, URLSessionTaskDelegate {
@@ -60,7 +77,7 @@ private final class NoRedirects: NSObject, URLSessionTaskDelegate {
     }
 }
 
-struct APIClient: PantryClient {
+struct APIClient {
     let endpoint: ServerEndpoint
 
     private static let session: URLSession = {
@@ -151,7 +168,10 @@ struct APIClient: PantryClient {
         do {
             (data, response) = try await Self.session.data(for: request)
         } catch let error as URLError where error.code != .cancelled {
-            throw APIError(status: 0, message: "Couldn’t reach Larder. Check your connection and server address.")
+            let message = endpoint.url.scheme == "http"
+                ? "Couldn’t reach the local Larder server. Start it on your Mac and try again."
+                : "Couldn’t reach Larder. Check your internet connection and try again."
+            throw APIError(status: 0, message: message)
         }
         guard let http = response as? HTTPURLResponse else {
             throw APIError(status: 0, message: "The server sent an unexpected response.")
