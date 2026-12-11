@@ -11,17 +11,13 @@ struct BiometricVault {
     }
 
     static var capability: Capability? {
-        let context = LAContext()
-        guard context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil) else {
-            return nil
-        }
-        if context.biometryType == .faceID {
-            return Capability(title: "Face ID", symbol: "faceid")
-        }
-        if context.biometryType == .touchID {
-            return Capability(title: "Touch ID", symbol: "touchid")
-        }
-        return nil
+        guard supportsTouchID(LAContext()) else { return nil }
+        return Capability(title: "Touch ID", symbol: "touchid")
+    }
+
+    private static func supportsTouchID(_ context: LAContext) -> Bool {
+        context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
+            && context.biometryType == .touchID
     }
 
     private static var query: [String: Any] {
@@ -31,6 +27,7 @@ struct BiometricVault {
     }
 
     static func save(_ session: AccountSession) throws {
+        guard supportsTouchID(LAContext()) else { throw failure }
         guard let control = SecAccessControlCreateWithFlags(
             nil, kSecAttrAccessibleWhenUnlockedThisDeviceOnly, .biometryCurrentSet, nil
         ) else {
@@ -47,6 +44,7 @@ struct BiometricVault {
     static func unlock(reason: String) async throws -> AccountSession {
         try await Task.detached(priority: .userInitiated) {
             let context = LAContext()
+            guard supportsTouchID(context) else { throw failure }
             context.localizedReason = reason
             context.localizedFallbackTitle = "Use Password"
             var attributes = query
@@ -68,6 +66,6 @@ struct BiometricVault {
     }
 
     private static var failure: APIError {
-        APIError(status: 0, message: "Biometric unlock is unavailable. Sign in with your password.")
+        APIError(status: 0, message: "Touch ID is unavailable. Sign in with your password.")
     }
 }

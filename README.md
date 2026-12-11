@@ -36,20 +36,20 @@ To test the hosted server from your simulator, use `LARDER_API_URL=https://pantr
 
 Account records created in the older offline version belong to that installation. Create a server account to start an online pantry. Existing server accounts and groceries are available if this build uses the same server address.
 
-## Check Face ID or Touch ID
+## Check Touch ID
 
-1. Enroll Face ID or Touch ID on your iPhone. In Simulator, choose **Features → Face ID → Enrolled** before signing in, then reopen Larder if it was already running.
-2. Sign in with your password and leave **Use Face ID next time** or **Use Touch ID next time** enabled. The app protects the saved session with the device’s biometric Keychain.
-3. Quit and relaunch Larder. In Simulator, use **Features → Face ID → Matching Face** while the prompt is shown. On iPhone, authenticate normally.
-4. To check fallback, cancel or reject the prompt and sign in with your password. You can also test locally with **Settings → Lock pantry**, then tap the biometric unlock button.
+1. Enroll Touch ID on a supported iPhone or pick a Touch ID simulator such as iPhone SE and choose **Features → Touch ID → Enrolled**.
+2. Sign in with your email and password, then leave **Use Touch ID next time** enabled. The app protects the saved session in Keychain.
+3. Quit and reopen Larder. Authenticate on your iPhone or choose **Features → Touch ID → Matching Touch** in Simulator.
+4. To check the password fallback, cancel or reject the prompt and sign in with your password.
 
-Biometrics are set up per device after a successful password sign-in. Sessions expire after 30 days. **Sign out** clears the device’s saved session.
+Devices without Touch ID use email and password. Sessions expire after 30 days. **Sign out** clears the saved session.
 
 ## Project requirements
 
 | Requirement | Implementation |
 | --- | --- |
-| Biometric authentication | Face ID and Touch ID on launch after enrollment. Email and password registration and sign-in with validation. |
+| Authentication | Email and password registration and sign-in. Optional Touch ID unlock on supported devices. |
 | Dashboard | Total items, expiring soon, expired, out-of-stock alerts, and up to three recently added items. Each metric opens the matching pantry view. |
 | Pantry list | Scrollable rows with thumbnail, name, storage location, expiry date, and freshness. |
 | Add, view, edit, and delete | Dedicated form and details screens. Set the category, location, quantity, date, and notes. Delete uses a confirmation and updates the server. |

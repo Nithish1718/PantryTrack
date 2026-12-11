@@ -133,6 +133,6 @@ final class AuthViewModel {
 
     private func updateBiometricState() {
         let saved = UserDefaults.standard.string(forKey: Keys.biometrics)
-        biometricEnabled = saved != nil && saved == biometricScope
+        biometricEnabled = capability != nil && saved != nil && saved == biometricScope
     }
 }

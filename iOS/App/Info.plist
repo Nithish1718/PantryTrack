@@ -37,8 +37,6 @@
             </dict>
         </dict>
     </dict>
-    <key>NSFaceIDUsageDescription</key>
-    <string>Use Face ID to unlock your household pantry.</string>
     <key>UILaunchScreen</key>
     <dict>
         <key>UIColorName</key>
