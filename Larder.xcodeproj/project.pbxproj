@@ -36,16 +36,6 @@
 			path = "App";
 			sourceTree = "<group>";
 		};
-		1690BA83CD127B5943B7BBCD /* iOS/Core/APIClient.swift */ = {
-			isa = PBXFileReference;
-			lastKnownFileType = sourcecode.swift;
-			path = "APIClient.swift";
-			sourceTree = "<group>";
-		};
-		D43BD1E47F0552BEC57AC157 /* APIClient.swift in Sources */ = {
-			isa = PBXBuildFile;
-			fileRef = 1690BA83CD127B5943B7BBCD;
-		};
 		89C468E20AF96596B9A6D74F /* iOS/Core/ExpiryDate.swift */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
@@ -66,9 +56,29 @@
 			isa = PBXBuildFile;
 			fileRef = 1524FCB222036CB1D14CD73A;
 		};
+		08FED4B1CD3A8CE26155BD51 /* iOS/Core/PantryRecord.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "PantryRecord.swift";
+			sourceTree = "<group>";
+		};
+		CE2D6143A58A4670A92C531C /* PantryRecord.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 08FED4B1CD3A8CE26155BD51;
+		};
+		232422F22955A1906ECDAFE1 /* iOS/Core/PantryStore.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "PantryStore.swift";
+			sourceTree = "<group>";
+		};
+		54FCE92C01A01E7083DAEC88 /* PantryStore.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 232422F22955A1906ECDAFE1;
+		};
 		4485A8572E280E2BB226E1FD /* iOS/Core */ = {
 			isa = PBXGroup;
-			children = (1690BA83CD127B5943B7BBCD, 89C468E20AF96596B9A6D74F, 1524FCB222036CB1D14CD73A,);
+			children = (89C468E20AF96596B9A6D74F, 1524FCB222036CB1D14CD73A, 08FED4B1CD3A8CE26155BD51, 232422F22955A1906ECDAFE1,);
 			path = "Core";
 			sourceTree = "<group>";
 		};
@@ -118,6 +128,16 @@
 			isa = PBXBuildFile;
 			fileRef = 4F08C154A0E883CD8692C435;
 		};
+		5E506B64CE3C389A517D3053 /* iOS/Features/Auth/FirebaseAccount.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "FirebaseAccount.swift";
+			sourceTree = "<group>";
+		};
+		38A57A83EAC3E0B503C75B3B /* FirebaseAccount.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 5E506B64CE3C389A517D3053;
+		};
 		E39D39ED7F03719331CDADB7 /* iOS/Features/Auth/SignInModel.swift */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
@@ -140,7 +160,7 @@
 		};
 		D5FF7607E4121807D9ABC337 /* iOS/Features/Auth */ = {
 			isa = PBXGroup;
-			children = (F324966454D23FC733D13C25, 4F08C154A0E883CD8692C435, E39D39ED7F03719331CDADB7, 313BCF081CE25F8E79F366FF,);
+			children = (F324966454D23FC733D13C25, 4F08C154A0E883CD8692C435, 5E506B64CE3C389A517D3053, E39D39ED7F03719331CDADB7, 313BCF081CE25F8E79F366FF,);
 			path = "Auth";
 			sourceTree = "<group>";
 		};
@@ -169,6 +189,16 @@
 			children = (A5B352EA96AC24BC96F08503, C4E9F6111E4775A2AE4C864E,);
 			path = "Dashboard";
 			sourceTree = "<group>";
+		};
+		247F43BE33603AF420FCDD8F /* iOS/Features/Pantry/FirestorePantryStore.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "FirestorePantryStore.swift";
+			sourceTree = "<group>";
+		};
+		3A7BDBF1A43BD3EE79FA76E8 /* FirestorePantryStore.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 247F43BE33603AF420FCDD8F;
 		};
 		1784B82D73086957C94A0CB6 /* iOS/Features/Pantry/InventoryView.swift */ = {
 			isa = PBXFileReference;
@@ -232,7 +262,7 @@
 		};
 		DB3BB77D4A40AE6D96B7B7CF /* iOS/Features/Pantry */ = {
 			isa = PBXGroup;
-			children = (1784B82D73086957C94A0CB6, E3FCD74AB743524AD3C87BB8, 0084C3AD1EA414F61278F9DE, AF44615D9CA3BB7E9B844997, A8BE6ED17DCBDE9A81FC344B, E3693D696A464827F85B3159,);
+			children = (247F43BE33603AF420FCDD8F, 1784B82D73086957C94A0CB6, E3FCD74AB743524AD3C87BB8, 0084C3AD1EA414F61278F9DE, AF44615D9CA3BB7E9B844997, A8BE6ED17DCBDE9A81FC344B, E3693D696A464827F85B3159,);
 			path = "Pantry";
 			sourceTree = "<group>";
 		};
@@ -278,6 +308,16 @@
 			path = "Features";
 			sourceTree = "<group>";
 		};
+		88C6EB83C259FA52949ADE7D /* iOS/Firebase */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = folder;
+			path = "Firebase";
+			sourceTree = "<group>";
+		};
+		3EB00F3B9712336884E14186 /* Firebase in Resources */ = {
+			isa = PBXBuildFile;
+			fileRef = 88C6EB83C259FA52949ADE7D;
+		};
 		A70836B93697431BAD8BB739 /* iOS/Resources/Assets.xcassets */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = folder.assetcatalog;
@@ -306,7 +346,7 @@
 		};
 		6413E837D316AAFCF260786C /* iOS */ = {
 			isa = PBXGroup;
-			children = (DD6BAC83226C5E13C7ADEB22, 4485A8572E280E2BB226E1FD, C134F44AD93BDE7219F0439F, 795DEAD15904B18F76BFF425, 15DE7C8043C1AC4997F24EFC,);
+			children = (DD6BAC83226C5E13C7ADEB22, 4485A8572E280E2BB226E1FD, C134F44AD93BDE7219F0439F, 795DEAD15904B18F76BFF425, 88C6EB83C259FA52949ADE7D, 15DE7C8043C1AC4997F24EFC,);
 			path = "iOS";
 			sourceTree = "<group>";
 		};
@@ -328,22 +368,54 @@
 			children = (6413E837D316AAFCF260786C, FE0A091FDBFB3E9C31B7A1BD,);
 			sourceTree = "<group>";
 		};
+		ECB35CC39C5E13B1AD302A7D /* Firebase iOS SDK */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk.git";
+			requirement = { kind = exactVersion; version = 11.15.0; };
+		};
+		1786BDDE09C365B98F2486C0 /* FirebaseCore Package Product */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = ECB35CC39C5E13B1AD302A7D;
+			productName = FirebaseCore;
+		};
+		EF9FCB8F683527DDE55A726C /* FirebaseAuth Package Product */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = ECB35CC39C5E13B1AD302A7D;
+			productName = FirebaseAuth;
+		};
+		FE46A700470A7E5AEB1F6777 /* FirebaseFirestore Package Product */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = ECB35CC39C5E13B1AD302A7D;
+			productName = FirebaseFirestore;
+		};
+		5ABFF5980851905139F4FACD /* FirebaseCore in Frameworks */ = {
+			isa = PBXBuildFile;
+			productRef = 1786BDDE09C365B98F2486C0;
+		};
+		96C7C181F432AA39A2A9E27E /* FirebaseAuth in Frameworks */ = {
+			isa = PBXBuildFile;
+			productRef = EF9FCB8F683527DDE55A726C;
+		};
+		4DA7B7FE4CFED5A261F502AD /* FirebaseFirestore in Frameworks */ = {
+			isa = PBXBuildFile;
+			productRef = FE46A700470A7E5AEB1F6777;
+		};
 		2EB56BE3C2D93CDAB0C52E67 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
-			files = (02904B6059F311141912BEFC, 3A1FABAE00AA5AF5B5BD2DA3, D43BD1E47F0552BEC57AC157, B636AD7275DB064E83C39C23, 0755B28E8F1DB19A9FC2E42D, 82891BB6C0FAEE3AA732C601, C0E74504135EA4D8BBA26986, 0611ACB89F669BD3A0FFCF38, 73D23F7C941ABC1E206BBD68, EFFDF50364A29B3C34AF7D0E, ED4D1EAB5590332160342F05, 4ED88F2CC16930E2F4EA6813, 9265BC835724A2DC6AEE9623, 22CC65734111CB26A863BD88, 5127981AA59876EC6B1B9928, CCEF534FF8A120CDC033752E, EB98521B1A46F33B6E4BEFB5, 310800606D950DD41184481A, 25D24C489F7D91CE2C0EBE78, 93BB39DB01D4D65A19841E61, D01C00A6B30E0E7A3E57A6C5, 39C1F2CD9E6FDB49247E13AE,);
+			files = (02904B6059F311141912BEFC, 3A1FABAE00AA5AF5B5BD2DA3, B636AD7275DB064E83C39C23, 0755B28E8F1DB19A9FC2E42D, CE2D6143A58A4670A92C531C, 54FCE92C01A01E7083DAEC88, 82891BB6C0FAEE3AA732C601, C0E74504135EA4D8BBA26986, 0611ACB89F669BD3A0FFCF38, 73D23F7C941ABC1E206BBD68, 38A57A83EAC3E0B503C75B3B, EFFDF50364A29B3C34AF7D0E, ED4D1EAB5590332160342F05, 4ED88F2CC16930E2F4EA6813, 9265BC835724A2DC6AEE9623, 3A7BDBF1A43BD3EE79FA76E8, 22CC65734111CB26A863BD88, 5127981AA59876EC6B1B9928, CCEF534FF8A120CDC033752E, EB98521B1A46F33B6E4BEFB5, 310800606D950DD41184481A, 25D24C489F7D91CE2C0EBE78, 93BB39DB01D4D65A19841E61, D01C00A6B30E0E7A3E57A6C5, 39C1F2CD9E6FDB49247E13AE,);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		AF39DD055C3EF8226FBE929D /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
-			files = ();
+			files = (5ABFF5980851905139F4FACD, 96C7C181F432AA39A2A9E27E, 4DA7B7FE4CFED5A261F502AD,);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		87DF60DE337FB58864343E39 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
-			files = (B1202C7A8238826DC782F5A0, 07CF70BFE685817771C4CB29,);
+			files = (3EB00F3B9712336884E14186, B1202C7A8238826DC782F5A0, 07CF70BFE685817771C4CB29,);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		40609A412964FFB79DAE9C3A /* Project Debug */ = {
@@ -398,9 +470,9 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = iOS/App/Info.plist;
-				LARDER_API_URL = "";
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks",);
 				MARKETING_VERSION = 1.0;
+				OTHER_LDFLAGS = ("$(inherited)", "-ObjC",);
 				PRODUCT_BUNDLE_IDENTIFIER = org.larder.pantry;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -418,9 +490,9 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = iOS/App/Info.plist;
-				LARDER_API_URL = "";
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks",);
 				MARKETING_VERSION = 1.0;
+				OTHER_LDFLAGS = ("$(inherited)", "-ObjC",);
 				PRODUCT_BUNDLE_IDENTIFIER = org.larder.pantry;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -443,6 +515,7 @@
 			dependencies = ();
 			name = Larder;
 			productName = Larder;
+			packageProductDependencies = (1786BDDE09C365B98F2486C0, EF9FCB8F683527DDE55A726C, FE46A700470A7E5AEB1F6777,);
 			productReference = 21534AA95ECCBE06106185B5;
 			productType = "com.apple.product-type.application";
 		};
@@ -458,6 +531,7 @@
 			productRefGroup = FE0A091FDBFB3E9C31B7A1BD;
 			projectDirPath = "";
 			projectRoot = "";
+			packageReferences = (ECB35CC39C5E13B1AD302A7D,);
 			targets = (1069BEA472496F3ECF8A060E,);
 		};
 	};

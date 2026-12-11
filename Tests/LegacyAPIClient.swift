@@ -3,21 +3,13 @@ import Foundation
 import FoundationNetworking
 #endif
 
-struct AccountSession: Codable, Equatable {
+struct LegacySession: Codable, Equatable {
     let email: String
     let token: String
 }
 
-struct AccountCredentials: Encodable {
-    let email: String
-    let password: String
-}
-
-struct APIError: LocalizedError {
-    let status: Int
-    let message: String
-
-    var errorDescription: String? { message }
+private struct InventoryResponse: Decodable {
+    let items: [PantryItem]
 }
 
 struct ServerEndpoint: Equatable {
@@ -89,7 +81,7 @@ struct APIClient {
         return URLSession(configuration: config, delegate: NoRedirects(), delegateQueue: nil)
     }()
 
-    func authenticate(_ credentials: AccountCredentials, registering: Bool) async throws -> AccountSession {
+    func authenticate(_ credentials: AccountCredentials, registering: Bool) async throws -> LegacySession {
         let action = registering ? "register" : "login"
         let body = try encoder.encode(credentials)
         return try await decode("v1/\(action)", method: "POST", body: body)

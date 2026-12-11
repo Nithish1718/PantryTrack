@@ -4,7 +4,7 @@ import Observation
 @MainActor
 @Observable
 final class InventoryViewModel {
-    private let client: APIClient
+    private let client: any PantryStore
     private let session: AccountSession
     private let onSessionExpired: () -> Void
     private var loadGeneration = 0
@@ -15,7 +15,7 @@ final class InventoryViewModel {
     var loadError: String?
     var filter = PantryFilter()
 
-    init(client: APIClient, session: AccountSession, onSessionExpired: @escaping () -> Void) {
+    init(client: any PantryStore, session: AccountSession, onSessionExpired: @escaping () -> Void) {
         self.client = client
         self.session = session
         self.onSessionExpired = onSessionExpired
@@ -35,7 +35,7 @@ final class InventoryViewModel {
             if generation == loadGeneration { isLoading = false }
         }
         do {
-            let fetched = try await client.items(session.token)
+            let fetched = try await client.items(for: session)
             guard generation == loadGeneration, !Task.isCancelled else { return }
             items = fetched
             hasLoaded = true
@@ -54,7 +54,7 @@ final class InventoryViewModel {
         try beginMutation()
         defer { isSaving = false }
         do {
-            let saved = try await client.save(payload, editing: editing, token: session.token)
+            let saved = try await client.save(payload, editing: editing, for: session)
             if let index = items.firstIndex(where: { $0.id == saved.id }) {
                 items[index] = saved
             } else {
@@ -88,7 +88,7 @@ final class InventoryViewModel {
         try beginMutation()
         defer { isSaving = false }
         do {
-            try await client.delete(item, token: session.token)
+            try await client.delete(item, for: session)
             items.removeAll { $0.id == item.id }
         } catch {
             handleSessionError(error)

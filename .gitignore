@@ -5,3 +5,9 @@ Backend/data/
 __pycache__/
 *.pyc
 xcuserdata/
+
+# Per-project Firebase iOS configuration
+iOS/Firebase/GoogleService-Info.plist
+firebase-debug.log*
+firestore-debug.log*
+.firebase/

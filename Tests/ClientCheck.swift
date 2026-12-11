@@ -56,8 +56,8 @@ struct ClientCheck {
         try await client.logout(session.token)
         try await client.logout(second.token)
         try checkRecentLimit(at: now)
-        try checkBuildConfiguration()
-        print("Swift client, server build configuration, dashboard limit, expiry, filters, and two-session sync passed.")
+        try checkPantryRecord(at: now)
+        print("Swift models, Firestore record format, dashboard limit, filters, freshness, and legacy API sync passed.")
     }
 
     private static func checkRecentLimit(at now: Date) throws {
@@ -73,16 +73,21 @@ struct ClientCheck {
         try expect(summary.recent.map(\.name) == ["Item 4", "Item 3", "Item 2"], "Show only the three newest groceries.")
     }
 
-    private static func checkBuildConfiguration() throws {
-        let simulator = try ServerEndpoint.configured(nil, isSimulator: true)
-        try expect(simulator.url.absoluteString == ServerEndpoint.local, "The simulator should default to the local API.")
-        let production = try ServerEndpoint.configured(" https://pantry.example.com/ ", isSimulator: false)
-        try expect(production.url.absoluteString == "https://pantry.example.com", "iPhone builds should use their configured HTTPS API.")
-        for invalid in [nil, "", "pantry.example.com", "http://pantry.example.com", ServerEndpoint.local,
-                        "https://127.0.0.1:8765", "https://localhost", "https://[::1]"] {
-            try expect((try? ServerEndpoint.configured(invalid, isSimulator: false)) == nil,
-                       "An iPhone build should require a reachable HTTPS server address.")
-        }
+    private static func checkPantryRecord(at now: Date) throws {
+        var form = ItemFormModel()
+        form.name = "Oats"
+        form.location = .pantry
+        form.expiry = now
+        let payload = try form.payload()
+        let record = PantryRecord(payload, revision: 1)
+        let encoded = try JSONEncoder().encode(record)
+        let decoded = try JSONDecoder().decode(PantryRecord.self, from: encoded)
+        try expect(decoded == record, "The Firestore document fields should round-trip.")
+        let fields = try JSONSerialization.jsonObject(with: encoded) as? [String: Any]
+        try expect(fields?["expiryDate"] as? String != nil, "Expiry must be encoded as a civil date string.")
+        let item = decoded.item(id: payload.id, createdAt: now)
+        try expect(item.id == payload.id && item.createdAt == now && item.revision == 1,
+                   "A pantry item must include its document ID and server creation time.")
     }
 
     private static func expect(_ condition: @autoclosure () -> Bool, _ description: String) throws {

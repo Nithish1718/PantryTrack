@@ -41,7 +41,7 @@ struct SettingsView: View {
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog("Sign out of Larder?", isPresented: $confirmSignOut, titleVisibility: .visible) {
-            Button("Sign out", role: .destructive) { Task { await auth.signOut() } }
+            Button("Sign out", role: .destructive) { auth.signOut() }
             Button("Cancel", role: .cancel) {}
         }
     }

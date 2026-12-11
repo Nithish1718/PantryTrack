@@ -1,72 +1,44 @@
 # Larder
 
-Larder is a portrait-only iPhone app for tracking groceries, stock, and expiry dates. Sign in with one account to access the same pantry across devices through the Python API and SQLite. The app build supplies the server address.
+Larder is a SwiftUI iPhone app for tracking stored groceries, expiry dates, and stock. This branch uses Firebase Authentication for email and password sign-in and Cloud Firestore for pantry storage. The same account can access its pantry on multiple devices.
 
-## Run on a Mac
+## Prepare the Firebase project
 
-Requires Xcode 16 or newer, an iPhone simulator with iOS 17 or newer, and Python 3.9 or newer. Open Xcode once to finish its setup and install an iOS simulator runtime.
+1. Register an Apple app using the exact bundle ID in **Larder → Signing & Capabilities** in Xcode. The default bundle ID is `org.larder.pantry`.
+2. Download the app’s `GoogleService-Info.plist` from **Project settings → General → Your apps** and save it as `iOS/Firebase/GoogleService-Info.plist` in this checkout. Xcode includes the `Firebase` folder as an app resource. The file is ignored by Git.
+3. In Firebase Console, open **Build → Authentication → Sign-in method** and enable **Email/Password**.
+4. Open **Build → Firestore Database** and create the default database in production mode if it does not exist. In the **Rules** tab, paste the contents of this repository’s `firestore.rules` and click **Publish**. A project administrator can also publish the rules from this directory with `firebase deploy --only firestore:rules --project YOUR_PROJECT_ID`.
+5. If signing requires another bundle ID, register that ID as another iOS app in the same Firebase project and download its matching configuration file.
 
-1. Extract the ZIP.
-2. Open Terminal in the extracted `Larder` folder and run `./run-ios.sh`.
-3. In Larder, choose **Create an account** and register with an email address and a password of at least eight characters.
-4. Tap **+** to stock your first item. Keep the launcher terminal open while you use the local server.
+An earlier Python/SQLite version remains available on the `larder-ios` branch. This Firebase branch starts with Firebase accounts and their own pantries. Importing earlier accounts or pantry records requires a separate migration.
 
-The launcher starts the API on your Mac, picks an iPhone simulator, builds the shared Xcode scheme, and opens the app. Data stays in `Backend/data/larder.sqlite3` between runs. To use a specific simulator, run `LARDER_SIMULATOR="iPhone 16" ./run-ios.sh` with a simulator you have installed.
+## Build and test on iPhone
 
-To run directly from Xcode, start `./run-server.sh` in Terminal, open `Larder.xcodeproj`, choose the **Larder** scheme and an iPhone simulator, then press **Run**. The default simulator API address is `http://localhost:8765`.
+1. Open `Larder.xcodeproj` with Xcode 16 or newer and let Xcode resolve the Firebase Swift packages.
+2. Select the **Larder** target and your development team under **Signing & Capabilities**.
+3. Connect an iPhone with iOS 17 or newer, select it as the run destination, and press **Run**. Follow any Trust and Developer Mode prompts.
+4. Create an account in Larder. Add a grocery, tap **Use one**, and confirm that the quantity changed. Sign in to the same account on a second phone and pull down on **Pantry** to see the update.
 
-## Run online on a physical iPhone
+The simulator uses the same Firebase project. Select an iPhone simulator in Xcode or run `./run-ios.sh` on a Mac with an installed simulator. Firebase sign-in and pantry operations require internet access.
 
-Deploy one copy of the API on a server reachable by the iPhone. The Docker Compose configuration runs Larder behind Caddy with HTTPS and keeps the SQLite database in the persistent `pantry-data` volume.
+## Features
 
-1. Point a DNS name at a server with Docker and Docker Compose. Make TCP ports 80 and 443 reachable so Caddy can obtain and renew its certificate.
-2. Copy the project to the server, open the `Backend` directory, and run this command with your own DNS name.
-
-   ```sh
-   LARDER_DOMAIN=pantry.example.com docker compose up -d --build
-   ```
-
-3. Visit `https://pantry.example.com/health` using your hostname. Check that the response reports `"service": "larder"` and `"status": "ok"`.
-4. On your Mac, open `Larder.xcodeproj`. Select the **Larder** target and choose your Apple development team under **Signing & Capabilities**.
-5. Under **Build Settings**, select **All**, search for `LARDER_API_URL`, and set it to your deployed HTTPS base URL. Use the base URL without `/health` or `/v1`. Set it for the build configuration you are running.
-6. Connect and unlock an iPhone running iOS 17 or newer. Accept any Trust or Developer Mode prompts. Select your iPhone as the run destination in Xcode and press **Run**.
-7. Open Larder and create an account or sign in to that server. To see changes made on another device, sign in to the same account and pull down on **Pantry** or **Dashboard**.
-
-To test the hosted server from your simulator, use `LARDER_API_URL=https://pantry.example.com ./run-ios.sh` with your server address. A simulator build with an empty server setting uses `http://localhost:8765`. A physical iPhone build requires an HTTPS address.
-
-Account records created in the older offline version belong to that installation. Create a server account to start an online pantry. Existing server accounts and groceries are available if this build uses the same server address.
-
-## Check Touch ID
-
-1. Enroll Touch ID on a supported iPhone or pick a Touch ID simulator such as iPhone SE and choose **Features → Touch ID → Enrolled**.
-2. Sign in with your email and password, then leave **Use Touch ID next time** enabled. The app protects the saved session in Keychain.
-3. Quit and reopen Larder. Authenticate on your iPhone or choose **Features → Touch ID → Matching Touch** in Simulator.
-4. To check the password fallback, cancel or reject the prompt and sign in with your password.
-
-Devices without Touch ID use email and password. Sessions expire after 30 days. **Sign out** clears the saved session.
-
-## Project requirements
-
-| Requirement | Implementation |
+| Feature | Behavior |
 | --- | --- |
-| Authentication | Email and password registration and sign-in. Optional Touch ID unlock on supported devices. |
-| Dashboard | Total items, expiring soon, expired, out-of-stock alerts, and up to three recently added items. Each metric opens the matching pantry view. |
-| Pantry list | Scrollable rows with thumbnail, name, storage location, expiry date, and freshness. |
-| Add, view, edit, and delete | Dedicated form and details screens. Set the category, location, quantity, date, and notes. Delete uses a confirmation and updates the server. |
-| Search and filters | Case-insensitive, accent-insensitive name search. Combine category, location, and availability filters. |
-| Freshness | Expired before today, Expiring Soon from today through the next three days, and Fresh starting four days out. Quantity zero separately marks an item out of stock. |
-| One online sign-in | The backend address is configured when the app is built. Users sign in or create a server account. |
-| Quick stock updates | Tap **Use one** or **Add one** from an item's details. |
-| Daily expiry reminder | Set a daily time under **Settings** to receive a notification to check the pantry. |
-| iPhone and MVVM | Portrait-only SwiftUI app with separate views, models, and view models, original category thumbnails and app icon, plus a shared Xcode scheme. |
+| Account access | Sign in with email and password. Optional Touch ID unlock is available on supported devices after the first password sign-in. |
+| Dashboard | Total items, expiring soon, expired, out of stock, and up to three recently added groceries. |
+| Pantry | Add, view, edit, delete, search, and filter by category, location, freshness, or stock status. |
+| Quick stock updates | Tap **Use one** or **Add one** on an item. Quantity zero means out of stock. |
+| Expiry tracking | Before today is expired. Today through the next three days is expiring soon. Four days or later is fresh. |
+| Daily reminder | Set a daily notification time in **Settings → Daily expiry reminder**. |
 
-`iOS/App` contains app entry and navigation. `iOS/Features` contains the screens, view models, and feature-specific models. `iOS/Core` contains shared models, date rules, and the networking client. `Backend` contains the API and hosting configuration. The build settings supply the server address, the biometric preference stays on the device, and pantry data lives in the account’s SQLite records.
+Firestore stores items at `users/{uid}/items/{itemID}`. Rules require ownership and validate item fields. Firestore assigns the creation time, and item revision checks prevent an older edit from overwriting a newer one.
 
-## Run checks
+## Automated checks
 
 ```sh
-./verify.sh
 ./verify.sh --swift
+firebase emulators:exec --only auth,firestore --project demo-larder "python3 Tests/test_firestore_rules.py"
 ```
 
-The first command tests the live API using temporary data, including login, logout, validation, account isolation, stock changes, stale edits, retries, and persistence across server restarts. The second also checks Swift source syntax, type-checks the shared client and inventory view model with warnings treated as errors, and runs the Swift client against a temporary API to check two-session sync, server build configuration, search, filters, dashboard totals, the three-item limit, and expiry status. Use Xcode for the full iPhone app build and device or simulator checks.
+The Swift check verifies the persisted record format, freshness logic, and dashboard limit. The emulator check verifies that signed-in owners can read and edit their pantry, other accounts are denied, and invalid quantities and revisions are rejected. The Python API checks cover the legacy backend included in `Backend/`. Use Xcode to verify Firebase SDK linking, sign-in, Touch ID, and notification delivery on an iPhone.

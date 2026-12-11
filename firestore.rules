@@ -1,0 +1,36 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function ownsPantry(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function validItem(item) {
+      let fields = ['name', 'category', 'location', 'quantity', 'expiryDate', 'notes', 'createdAt', 'revision'];
+      return item.keys().hasAll(fields) && item.keys().hasOnly(fields)
+        && item.name is string && item.name.size() >= 1 && item.name.size() <= 320
+        && item.name.matches('.*[^\\s].*')
+        && item.category in ['Dairy', 'Grains', 'Produce', 'Spices']
+        && item.location in ['Fridge', 'Freezer', 'Pantry']
+        && item.quantity is int && item.quantity >= 0 && item.quantity <= 999
+        && item.expiryDate is string && item.expiryDate.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])')
+        && item.notes is string && item.notes.size() <= 2000
+        && item.createdAt is timestamp
+        && item.revision is int && item.revision >= 1 && item.revision <= 9007199254740991;
+    }
+
+    match /users/{uid}/items/{itemId} {
+      allow get, list, delete: if ownsPantry(uid);
+      allow create: if ownsPantry(uid)
+        && itemId.matches('[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}')
+        && validItem(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.revision == 1;
+      allow update: if ownsPantry(uid)
+        && validItem(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.revision == resource.data.revision + 1;
+    }
+  }
+}

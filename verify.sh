@@ -17,6 +17,7 @@ if [[ "${1:-}" == "--swift" ]]; then
         "$project_dir/iOS/Features/Auth/SignInModel.swift" \
         "$project_dir"/iOS/Features/Pantry/{ItemFormModel,PantryFilter}.swift \
         "$project_dir/iOS/Features/Dashboard/DashboardSummary.swift" \
+        "$project_dir/Tests/LegacyAPIClient.swift" \
         "$project_dir/Tests/ClientCheck.swift" -o "$check_dir/client-check"
     python3 "$project_dir/Tests/run_client_check.py" "$check_dir/client-check"
 fi

@@ -16,6 +16,11 @@ if ! command -v python3 >/dev/null || ! python3 -c 'import sys; sys.exit(sys.ver
     exit 1
 fi
 
+if [[ ! -f "$project_dir/iOS/Firebase/GoogleService-Info.plist" ]]; then
+    echo "Put GoogleService-Info.plist in iOS/Firebase before running Larder." >&2
+    exit 1
+fi
+
 device="$(
     xcrun simctl list --json devices available | python3 -c '
 import json
@@ -46,39 +51,6 @@ print(max(candidates)[-1])
 '
 )"
 
-mkdir -p "$project_dir/.build"
-api_url="${LARDER_API_URL:-http://localhost:8765}"
-backend_pid=""
-cleanup() {
-    if [[ -n "$backend_pid" ]]; then
-        kill "$backend_pid" 2>/dev/null || true
-        wait "$backend_pid" 2>/dev/null || true
-    fi
-}
-trap cleanup EXIT
-trap 'exit 130' INT
-trap 'exit 143' TERM
-
-local_health() {
-    curl --noproxy localhost --silent --fail --max-time 2 http://localhost:8765/health |
-        python3 -c 'import json, sys; sys.exit(json.load(sys.stdin).get("service") != "larder")' 2>/dev/null
-}
-
-if [[ "$api_url" == "http://localhost:8765" ]] && ! local_health; then
-    "$project_dir/run-server.sh" --host 127.0.0.1 --port 8765 >"$project_dir/.build/server.log" 2>&1 &
-    backend_pid=$!
-    for attempt in {1..30}; do
-        local_health && break
-        kill -0 "$backend_pid" 2>/dev/null || break
-        sleep 0.25
-    done
-    if ! local_health; then
-        cat "$project_dir/.build/server.log" >&2
-        echo "Larder could not start its server on port 8765." >&2
-        exit 1
-    fi
-fi
-
 echo "Booting the iPhone simulator…"
 open -a "$(xcode-select -p)/Applications/Simulator.app"
 xcrun simctl bootstatus "$device" -b
@@ -86,12 +58,8 @@ xcrun simctl bootstatus "$device" -b
 echo "Building Larder…"
 build_dir="$project_dir/.build/xcode"
 xcodebuild -project "$project_dir/Larder.xcodeproj" -scheme Larder -configuration Debug \
-    -sdk iphonesimulator -destination "id=$device" -derivedDataPath "$build_dir" \
-    "LARDER_API_URL=$api_url" build
+    -sdk iphonesimulator -destination "id=$device" -derivedDataPath "$build_dir" build
 
 xcrun simctl install "$device" "$build_dir/Build/Products/Debug-iphonesimulator/Larder.app"
-xcrun simctl launch --terminate-running-process "$device" org.larder.pantry
-if [[ -n "$backend_pid" ]]; then
-    echo "Larder is running. Keep this terminal open for the local server. Press Control-C to stop it."
-    wait "$backend_pid"
-fi
+bundle_id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$build_dir/Build/Products/Debug-iphonesimulator/Larder.app/Info.plist")"
+xcrun simctl launch --terminate-running-process "$device" "$bundle_id"

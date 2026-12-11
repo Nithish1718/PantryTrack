@@ -47,7 +47,3 @@ struct PantryItem: Codable, Identifiable, Equatable {
 
     var units: String { quantity == 1 ? "1 unit" : "\(quantity) units" }
 }
-
-struct InventoryResponse: Decodable {
-    let items: [PantryItem]
-}

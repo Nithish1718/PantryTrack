@@ -11,7 +11,7 @@ struct PantryShell: View {
     @State private var pantryPath: [PantryItem.ID] = []
     @State private var showAdd = false
 
-    init(auth: AuthViewModel, client: APIClient, session: AccountSession) {
+    init(auth: AuthViewModel, client: any PantryStore, session: AccountSession) {
         self.auth = auth
         _inventory = State(initialValue: InventoryViewModel(client: client, session: session) {
             auth.sessionExpired(session)

@@ -5,10 +5,11 @@ import Observation
 @Observable
 final class AuthViewModel {
     private enum Keys {
-        static let biometrics = "session.biometric.endpoint"
+        static let biometrics = "session.biometric.firebase-project"
     }
 
-    let client: APIClient?
+    let client: FirestorePantryStore?
+    private let account: FirebaseAccount?
     let configurationError: String?
     private(set) var session: AccountSession?
     private(set) var isWorking = false
@@ -19,27 +20,19 @@ final class AuthViewModel {
     let capability = BiometricVault.capability
 
     init() {
-        let configured = Bundle.main.object(forInfoDictionaryKey: "LarderAPIURL") as? String
-        #if targetEnvironment(simulator)
-        let isSimulator = true
-        #else
-        let isSimulator = false
-        #endif
-        let endpoint = Result { try ServerEndpoint.configured(configured, isSimulator: isSimulator) }
-        switch endpoint {
-        case .success(let endpoint):
-            client = APIClient(endpoint: endpoint)
+        do {
+            account = try FirebaseAccount()
+            client = FirestorePantryStore()
             configurationError = nil
-        case .failure(let error):
+        } catch {
+            account = nil
             client = nil
             configurationError = error.localizedDescription
         }
         updateBiometricState()
     }
 
-    private var biometricScope: String? {
-        client?.endpoint.url.absoluteString
-    }
+    private var biometricScope: String? { account?.projectID }
 
     func unlockAtLaunch() async {
         guard !attemptedLaunch else { return }
@@ -50,13 +43,13 @@ final class AuthViewModel {
     }
 
     func submit(_ form: SignInModel) async {
-        guard !isWorking, let client else { return }
+        guard !isWorking, let account else { return }
         isWorking = true
         message = nil
         settingsMessage = nil
         defer { isWorking = false }
         do {
-            let result = try await client.authenticate(form.credentials(), registering: form.mode == .register)
+            let result = try await account.authenticate(form.credentials(), registering: form.mode == .register)
             try Task.checkCancellation()
             clearBiometrics()
             session = result
@@ -71,12 +64,13 @@ final class AuthViewModel {
     }
 
     func unlock() async {
-        guard !isWorking, biometricEnabled, let capability else { return }
+        guard !isWorking, biometricEnabled, let capability, let account else { return }
         isWorking = true
         message = nil
         defer { isWorking = false }
         do {
             let result = try await BiometricVault.unlock(reason: "Unlock your pantry with \(capability.title).")
+            try await account.resume(result)
             try Task.checkCancellation()
             session = result
         } catch is CancellationError {
@@ -115,19 +109,21 @@ final class AuthViewModel {
         message = "Your session has ended. Sign in again to open your pantry."
     }
 
-    func signOut() async {
-        guard !isWorking else { return }
-        let previous = session
-        clearBiometrics()
-        lock()
-        if let previous, let client {
-            try? await client.logout(previous.token)
+    func signOut() {
+        guard !isWorking, let account else { return }
+        do {
+            try account.signOut()
+            clearBiometrics()
+            lock()
+        } catch {
+            settingsMessage = error.localizedDescription
         }
     }
 
     private func clearBiometrics() {
         BiometricVault.clear()
         UserDefaults.standard.removeObject(forKey: Keys.biometrics)
+        UserDefaults.standard.removeObject(forKey: "session.biometric.endpoint")
         updateBiometricState()
     }
 
