@@ -11,13 +11,21 @@ struct BiometricVault {
     }
 
     static var capability: Capability? {
-        guard supportsTouchID(LAContext()) else { return nil }
-        return Capability(title: "Touch ID", symbol: "touchid")
+        capability(for: LAContext())
     }
 
-    private static func supportsTouchID(_ context: LAContext) -> Bool {
-        context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
-            && context.biometryType == .touchID
+    private static func capability(for context: LAContext) -> Capability? {
+        guard context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil) else {
+            return nil
+        }
+        switch context.biometryType {
+        case .faceID:
+            return Capability(title: "Face ID", symbol: "faceid")
+        case .touchID:
+            return Capability(title: "Touch ID", symbol: "touchid")
+        default:
+            return nil
+        }
     }
 
     private static var query: [String: Any] {
@@ -27,7 +35,7 @@ struct BiometricVault {
     }
 
     static func save(_ session: AccountSession) throws {
-        guard supportsTouchID(LAContext()) else { throw failure }
+        guard capability != nil else { throw failure }
         guard let control = SecAccessControlCreateWithFlags(
             nil, kSecAttrAccessibleWhenUnlockedThisDeviceOnly, .biometryCurrentSet, nil
         ) else {
@@ -44,7 +52,7 @@ struct BiometricVault {
     static func unlock(reason: String) async throws -> AccountSession {
         try await Task.detached(priority: .userInitiated) {
             let context = LAContext()
-            guard supportsTouchID(context) else { throw failure }
+            guard capability(for: context) != nil else { throw failure }
             context.localizedReason = reason
             context.localizedFallbackTitle = "Use Password"
             var attributes = query
@@ -66,6 +74,6 @@ struct BiometricVault {
     }
 
     private static var failure: APIError {
-        APIError(status: 0, message: "Touch ID is unavailable. Sign in with your password.")
+        APIError(status: 0, message: "Biometric unlock is unavailable. Sign in with your password.")
     }
 }

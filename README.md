@@ -25,7 +25,7 @@ The simulator uses the same Firebase project. Select an iPhone simulator in Xcod
 
 | Feature | Behavior |
 | --- | --- |
-| Account access | Sign in with email and password. Optional Touch ID unlock is available on supported devices after the first password sign-in. |
+| Account access | Sign in with email and password. Optional Face ID or Touch ID unlock is available on supported devices after the first password sign-in. |
 | Dashboard | Total items, expiring soon, expired, out of stock, and up to three recently added groceries. |
 | Pantry | Add, view, edit, delete, search, and filter by category, location, freshness, or stock status. |
 | Quick stock updates | Tap **Use one** or **Add one** on an item. Quantity zero means out of stock. |
@@ -41,4 +41,13 @@ Firestore stores items at `users/{uid}/items/{itemID}`. Rules require ownership 
 firebase emulators:exec --only auth,firestore --project demo-larder "python3 Tests/test_firestore_rules.py"
 ```
 
-The Swift check verifies the persisted record format, freshness logic, and dashboard limit. The emulator check verifies that signed-in owners can read and edit their pantry, other accounts are denied, and invalid quantities and revisions are rejected. The Python API checks cover the legacy backend included in `Backend/`. Use Xcode to verify Firebase SDK linking, sign-in, Touch ID, and notification delivery on an iPhone.
+The Swift check verifies the persisted record format, freshness logic, and dashboard limit. The emulator check verifies that signed-in owners can read and edit their pantry, other accounts are denied, and invalid quantities and revisions are rejected. The Python API checks cover the legacy backend included in `Backend/`. Use Xcode to verify Firebase SDK linking, sign-in, Face ID or Touch ID, and notification delivery on an iPhone.
+
+## Verify Face ID
+
+1. On an enrolled iPhone, sign in with your password and enable **Use Face ID next time**.
+2. In Larder, open **Settings → Lock pantry**, then unlock with Face ID. Quit and relaunch to check the launch prompt.
+3. Cancel the prompt and confirm email and password still open the pantry.
+4. Sign out and relaunch. Confirm Larder requests sign-in before showing grocery data.
+
+In a Face ID simulator, use **Features → Face ID → Enrolled** before signing in, then choose **Matching Face** or **Non-matching Face** while the prompt is visible.
